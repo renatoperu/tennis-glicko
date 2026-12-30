@@ -812,7 +812,7 @@ var COUNTRY={AGO:['AO','Angola'],AHO:['','Netherlands Antilles'],ALB:['AL','Alba
   function rerun(d) {
     var cuts = META.params.rdCut;
     d.res = C.replay(d.base, d.pending, Array.from(d.live.espn.values()), d.names, d.liveStart, NOW_WEEK,
-      { snapshots: true, cuts: cuts, topn: 100, activeWeeks: META.params.activeWeeks, minMatches: META.params.minMatches || 0 });
+      { snapshots: true, cuts: cuts, topn: 1e9, activeWeeks: META.params.activeWeeks, minMatches: META.params.minMatches || 0 });
     d.liveWeeks = d.res.weeks;
     d.searchN = -1;
   }
@@ -879,14 +879,8 @@ var COUNTRY={AGO:['AO','Angola'],AHO:['','Netherlands Antilles'],ALB:['AL','Alba
     for (var j = a; j < b; j++) { out.idx.push(T.idx[sys][j]); out.rt.push(T.rt[sys][j]); out.rd.push(T.rd[sys][j]); }
     return out;
   }
-  /* full ranked list for the current/live weeks (all players), stored top-100 for older weeks */
-  function fullList(d, t, sys) {
-    if (t < d.liveStart) return getList(d, t, sys);
-    var m = d.res.model, fc = d._full;
-    if (!fc || fc.m !== m) fc = d._full = { m: m, w: {} };
-    if (!fc.w[t]) fc.w[t] = m.top(t, META.params.rdCut, 1e9, META.params.activeWeeks, false, META.params.minMatches || 0);
-    return fc.w[t][sys];
-  }
+  /* ranked list of week t (live weeks: per-week snapshot of all ranked players; older weeks: stored top 100) */
+  function fullList(d, t, sys) { return getList(d, t, sys); }
   /* birth year of every player (0 = birth date unknown) */
   function birthYears(d) {
     if (!d._by) { var b = d.players.b, n = d.players.n.length, a = new Array(n); for (var i = 0; i < n; i++) a[i] = b && b[i] ? new Date(Date.UTC(1900, 0, 1) + b[i] * 86400000).getUTCFullYear() : 0; d._by = a; }
@@ -1205,7 +1199,7 @@ var COUNTRY={AGO:['AO','Angola'],AHO:['','Netherlands Antilles'],ALB:['AL','Alba
     var w1 = 0, w10 = 0, w100 = 0, best = 1e9, t, j, L;
     for (t = d.top.w0; t <= NOW_WEEK; t++) {
       L = getList(d, t, 0);
-      for (j = 0; j < L.idx.length; j++) if (L.idx[j] === i) { w100++; if (j < 10) w10++; if (j === 0) w1++; if (j + 1 < best) best = j + 1; break; }
+      for (j = 0; j < Math.min(100, L.idx.length); j++) if (L.idx[j] === i) { w100++; if (j < 10) w10++; if (j === 0) w1++; if (j + 1 < best) best = j + 1; break; }
     }
     return { w1: w1, w10: w10, w100: w100, best: best };
   }
